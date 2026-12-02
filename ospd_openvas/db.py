@@ -378,9 +378,9 @@ class OpenvasDB:
         Return a sorted list with the elements under the matched key
         """
         if not ctx:
-            raise RequiredArgument('get_elem_pattern_by_index', 'ctx')
+            raise RequiredArgument('get_keys_by_pattern', 'ctx')
         if not pattern:
-            raise RequiredArgument('get_elem_pattern_by_index', 'pattern')
+            raise RequiredArgument('get_keys_by_pattern', 'pattern')
 
         return sorted(ctx.keys(pattern))
 
