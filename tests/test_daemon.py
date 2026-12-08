@@ -640,7 +640,7 @@ class TestOspdOpenvas(TestCase):
     def test_openvas_is_alive_already_stopped(self, mock_process):
         w = DummyDaemon()
 
-        mock_process.is_running.return_value = True
+        mock_process.poll.return_value = None
         ret = w.is_openvas_process_alive(mock_process)
         self.assertTrue(ret)
 
@@ -648,9 +648,19 @@ class TestOspdOpenvas(TestCase):
     def test_openvas_is_alive_still(self, mock_process):
         w = DummyDaemon()
 
-        mock_process.is_running.return_value = False
+        mock_process.poll.return_value = 0
         ret = w.is_openvas_process_alive(mock_process)
         self.assertFalse(ret)
+
+    @patch('ospd_openvas.daemon.os.kill')
+    def test_pid_exists_other_user(self, mock_kill):
+        mock_kill.side_effect = PermissionError
+        self.assertTrue(DummyDaemon._pid_exists(1234))
+
+    @patch('ospd_openvas.daemon.os.kill')
+    def test_pid_exists_gone(self, mock_kill):
+        mock_kill.side_effect = ProcessLookupError
+        self.assertFalse(DummyDaemon._pid_exists(1234))
 
     @patch('ospd_openvas.daemon.OSPDaemon.set_scan_progress_batch')
     @patch('ospd_openvas.daemon.OSPDaemon.sort_host_finished')

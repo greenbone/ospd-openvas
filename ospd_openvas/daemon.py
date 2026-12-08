@@ -8,6 +8,7 @@
 """Setup for the OSP OpenVAS Server."""
 
 import logging
+import os
 import time
 import copy
 
@@ -1041,14 +1042,25 @@ class OSPDopenvas(OSPDaemon):
 
     @staticmethod
     def is_openvas_process_alive(openvas_process: psutil.Popen) -> bool:
-        try:
-            if openvas_process.status() == psutil.STATUS_ZOMBIE:
-                logger.debug("Process is a Zombie, waiting for it to clean up")
-                openvas_process.wait()
-        except psutil.NoSuchProcess:
-            return False
+        # openvas_process is our own child (sudo/openvas). poll() uses
+        # waitpid(), reaps a zombie child and does not depend on /proc, so
+        # it also works when /proc is mounted with hidepid and the child
+        # runs as root (via sudo).
+        return openvas_process.poll() is None
 
-        return openvas_process.is_running()
+    @staticmethod
+    def _pid_exists(pid: int) -> bool:
+        """Check if a process exists without relying on /proc, so that it
+        also works for processes of other users when /proc is mounted with
+        hidepid."""
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            # The process exists but belongs to another user (e.g. root).
+            return True
+        return True
 
     def stop_scan_cleanup(
         self,
@@ -1072,9 +1084,37 @@ class OSPDopenvas(OSPDaemon):
                 ovas_process = psutil.Process(int(ovas_pid))
             except psutil.NoSuchProcess:
                 ovas_process = None
+            except (TypeError, ValueError):
+                ovas_process = None
+                ovas_pid = None
+
+            # With /proc mounted with hidepid, the openvas process (running
+            # as root via sudo) is not visible to psutil. Check its existence
+            # with kill(pid, 0), which does not depend on /proc, and stop it
+            # through openvas --scan-stop anyway.
+            if ovas_process is None and ovas_pid and self._pid_exists(
+                int(ovas_pid)
+            ):
+                can_stop_scan = Openvas.stop_scan(
+                    scan_id,
+                    not self.is_running_as_root and self.sudo_available,
+                )
+                if not can_stop_scan:
+                    logger.debug(
+                        'Not possible to stop scan process with PID %s.',
+                        ovas_pid,
+                    )
+                    return
+
+                logger.debug(
+                    'Stopping process with PID %s (not visible in /proc)',
+                    ovas_pid,
+                )
+                while self._pid_exists(int(ovas_pid)):
+                    time.sleep(0.1)
 
             # Check if openvas is running
-            if (
+            elif (
                 ovas_process
                 and ovas_process.is_running()
                 and ovas_process.name() == "openvas"
