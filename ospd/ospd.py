@@ -1212,7 +1212,8 @@ class OSPDaemon:
 
     def wait_for_children(self):
         """Join the zombie process to releases resources."""
-        for _, process in self.scan_processes.items():
+        # Deleting a scan removes its process while this loop is running.
+        for process in list(self.scan_processes.values()):
             process.join(0)
 
     def create_scan(
