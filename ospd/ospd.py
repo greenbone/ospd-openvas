@@ -1139,9 +1139,9 @@ class OSPDaemon:
                     continue
                 scan_func = self.start_scan
                 scan_process = create_process(func=scan_func, args=(scan_id,))
-                self.scan_processes[scan_id] = scan_process
-                scan_process.start()
                 self.set_scan_status(scan_id, ScanStatus.INIT)
+                scan_process.start()
+                self.scan_processes[scan_id] = scan_process
 
                 current_queued_scans = current_queued_scans - 1
                 self.last_scan_start_time = time.time()

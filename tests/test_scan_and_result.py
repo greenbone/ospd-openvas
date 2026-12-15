@@ -1141,6 +1141,83 @@ class ScanTestCase(unittest.TestCase):
         end_time = self.daemon.scan_collection.get_end_time(scan_id)
         self.assertNotEqual(end_time, 0)
 
+    def test_start_queued_scan_keeps_running_status(self):
+        fs = FakeStream()
+        self.daemon.handle_command(
+            '<start_scan parallel="2">'
+            '<scanner_params />'
+            '<targets><target>'
+            '<hosts>localhost1</hosts>'
+            '<ports>22</ports>'
+            '</target></targets>'
+            '</start_scan>',
+            fs,
+        )
+        response = fs.get_response()
+        scan_id = response.findtext('id')
+
+        def start_running_scan(func, *, args=None, kwargs=None):
+            process = FakeStartProcess()
+
+            def start():
+                self.daemon.scan_collection.set_status(
+                    scan_id, ScanStatus.RUNNING
+                )
+
+            process.start = MagicMock(side_effect=start)
+            return process
+
+        with patch(
+            'ospd.ospd.create_process', side_effect=start_running_scan
+        ):
+            self.daemon.start_queued_scans()
+
+        self.assertEqual(
+            self.daemon.get_scan_status(scan_id), ScanStatus.RUNNING
+        )
+
+    def test_start_queued_scan_survives_check_in_init_status(self):
+        fs = FakeStream()
+        self.daemon.handle_command(
+            '<start_scan parallel="2">'
+            '<scanner_params />'
+            '<targets><target>'
+            '<hosts>localhost1</hosts>'
+            '<ports>22</ports>'
+            '</target></targets>'
+            '</start_scan>',
+            fs,
+        )
+        response = fs.get_response()
+        scan_id = response.findtext('id')
+        original_set_scan_status = self.daemon.set_scan_status
+
+        def set_scan_status(scan_id, status):
+            original_set_scan_status(scan_id, status)
+            if status == ScanStatus.INIT:
+                self.daemon.check_scan_process(scan_id)
+
+        process = MagicMock()
+        process.is_alive.return_value = False
+
+        def start_process():
+            process.is_alive.return_value = True
+
+        process.start.side_effect = start_process
+
+        with patch(
+            'ospd.ospd.create_process', return_value=process
+        ), patch.object(
+            self.daemon, 'set_scan_status', side_effect=set_scan_status
+        ):
+            self.daemon.start_queued_scans()
+
+        self.assertEqual(self.daemon.get_scan_status(scan_id), ScanStatus.INIT)
+        results = list(
+            self.daemon.scan_collection.results_iterator(scan_id, False, None)
+        )
+        self.assertEqual(results, [])
+
     def test_calculate_progress_without_current_hosts(self):
         fs = FakeStream()
         self.daemon.handle_command(
