@@ -624,9 +624,7 @@ class KbDBTestCase(TestCase):
         with self.assertRaises(StopIteration):
             next(scan_dbs)
 
-    def test_get_scan_databases_skips_kbs_of_other_scans(
-        self, mock_openvas_db
-    ):
+    def test_get_scan_databases_skips_kbs_of_other_scans(self, mock_openvas_db):
         mock_openvas_db.get_list_item.return_value = ['4', '7', '11', '12']
         mock_openvas_db.get_single_item.side_effect = [
             'scan-1',
