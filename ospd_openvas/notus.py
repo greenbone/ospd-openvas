@@ -134,17 +134,16 @@ class Notus:
                 self._verifier = hashsum_verificator(
                     self.path, self.disable_hashsum_verification
                 )
-            if self._verifier:
-                if self._verifier(f):
-                    data = json.loads(f.read_bytes())
-                    advisories = data.pop("advisories", [])
-                    for advisory in advisories:
-                        res = self.__to_ospd(f, advisory, data)
-                        self.cache.store_advisory(advisory["oid"], res)
-                else:
-                    logger.log(
-                        logging.WARN, "ignoring %s due to invalid signature", f
-                    )
+            if self._verifier(f):
+                data = json.loads(f.read_bytes())
+                advisories = data.pop("advisories", [])
+                for advisory in advisories:
+                    res = self.__to_ospd(f, advisory, data)
+                    self.cache.store_advisory(advisory["oid"], res)
+            else:
+                logger.log(
+                    logging.WARN, "ignoring %s due to invalid signature", f
+                )
         self.loading = False
         self.loaded = True
 
