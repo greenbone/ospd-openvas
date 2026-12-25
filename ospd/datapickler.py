@@ -85,7 +85,7 @@ class DataPickler:
 
     def load_data(self, filename: str, original_data_hash: str) -> Any:
         """Unpickle the stored data in the filename. Perform an
-        intengrity check of the read data with the the hash generated
+        integrity check of the read data with the hash generated
         with the original data.
 
         Return:

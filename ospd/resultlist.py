@@ -5,7 +5,7 @@
 
 # pylint: disable=too-many-lines
 
-"""Class for handling list of resutls."""
+"""Class for handling list of results."""
 
 from collections import OrderedDict
 from typing import Dict
@@ -13,7 +13,7 @@ from ospd.misc import ResultType
 
 
 class ResultList:
-    """Class for handling list of resutls."""
+    """Class for handling list of results."""
 
     def __init__(self):
         self._result_list = list()

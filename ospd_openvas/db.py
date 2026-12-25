@@ -296,8 +296,8 @@ class OpenvasDB:
         ctx: RedisCtx, name: str, values: Iterable, lpush: bool = False
     ):
         """Add a single KB element with one or more values. Don't add
-        duplicated values during this operation, but if the the same
-        values already exists under the key, this will not be overwritten.
+        duplicated values during this operation, but if the same
+        values already exist under the key, this will not be overwritten.
 
         Arguments:
             ctx: Redis context to use.

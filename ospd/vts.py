@@ -95,10 +95,10 @@ class Vts:
         """Add a vulnerability test information.
 
         IMPORTANT: The VT's Data Manager will store the vts collection.
-        If the collection is considerably big and it will be consultated
-        intensible during a routine, consider to do a deepcopy(), since
+        If the collection is considerably big and it will be consulted
+        intensively during a routine, consider doing a deepcopy(), since
         accessing the shared memory in the data manager is very expensive.
-        At the end of the routine, the temporal copy must be set to None
+        At the end of the routine, the temporary copy must be set to None
         and deleted.
         """
         if not vt_id:

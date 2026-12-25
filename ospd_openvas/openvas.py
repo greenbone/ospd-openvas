@@ -48,7 +48,7 @@ class Openvas:
             return result.decode('ascii')
         except (subprocess.SubprocessError, OSError) as e:
             logger.debug(
-                'Is was not possible to call openvas to get the version '
+                'It was not possible to call openvas to get the version '
                 'information. Reason %s',
                 e,
             )
