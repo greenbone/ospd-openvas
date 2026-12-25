@@ -171,7 +171,7 @@ class DryRun:
 
             # Update the host status, Finished host. So ospd can
             # calculate the scan progress.
-            # This is quite importan, since the final scan status depends on
+            # This is quite important, since the final scan status depends on
             # the progress calculation.
             finished_host = list()
             finished_host.append(current_host)
