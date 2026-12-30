@@ -1525,6 +1525,35 @@ class ScanTestCase(unittest.TestCase):
 
         self.assertTrue(self.daemon.is_new_scan_allowed())
 
+    def test_wait_for_children_scan_deleted_meanwhile(self):
+        # A request can delete a scan, and with it its process, while the
+        # daemon joins the processes of the scans.
+        deleted = MagicMock()
+        first = MagicMock()
+        first.join.side_effect = lambda _timeout: (
+            self.daemon.scan_processes.pop('deleted')
+        )
+        self.daemon.scan_processes = {  # pylint: disable=protected-access
+            'first': first,
+            'deleted': deleted,
+        }
+
+        self.daemon.wait_for_children()
+
+        first.join.assert_called_once_with(0)
+        self.assertNotIn('deleted', self.daemon.scan_processes)
+
+    def test_wait_for_children_joins_all_processes(self):
+        processes = {'a': MagicMock(), 'b': MagicMock()}
+        self.daemon.scan_processes = dict(  # pylint: disable=protected-access
+            processes
+        )
+
+        self.daemon.wait_for_children()
+
+        for process in processes.values():
+            process.join.assert_called_once_with(0)
+
     def test_start_queue_scan_daemon_not_init(self):
         self.daemon.get_count_queued_scans = MagicMock(return_value=10)
         self.daemon.initialized = False
